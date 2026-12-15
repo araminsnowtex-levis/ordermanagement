@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order Tracker</title>
+<style>
+:root{
+  --bg:#f5f4f0; --surface:#ffffff; --surface2:#faf9f6; --ink:#1d1c1a; --muted:#6a6761; --line:#e3e0d8;
+  --accent:#1f4e5f; --accent-ink:#ffffff; --accent-soft:#e3eef1;
+  --high:#b42318; --high-bg:#fdeceb; --med:#b54708; --med-bg:#fdf1e1; --low:#475467; --low-bg:#eceff3;
+  --ok:#067647; --ok-bg:#e4f4ea; --warn:#b54708; --warn-bg:#fdf1e1; --bad:#b42318; --bad-bg:#fdeceb; --none:#98a2b3;
+  --shadow:0 1px 2px rgba(20,20,10,.05),0 4px 14px rgba(20,20,10,.04);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#131412; --surface:#1b1c19; --surface2:#20211e; --ink:#ecebe6; --muted:#9b988f; --line:#2f302b;
+    --accent:#6bb3c8; --accent-ink:#0d1a1e; --accent-soft:#1d2f35;
+    --high:#ff8a80; --high-bg:#3a1f1c; --med:#f2a65a; --med-bg:#38280f; --low:#a6b0c0; --low-bg:#262a31;
+    --ok:#5fd08e; --ok-bg:#16301f; --warn:#f2a65a; --warn-bg:#38280f; --bad:#ff8a80; --bad-bg:#3a1f1c; --none:#6b7280;
+    --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131412; --surface:#1b1c19; --surface2:#20211e; --ink:#ecebe6; --muted:#9b988f; --line:#2f302b;
+  --accent:#6bb3c8; --accent-ink:#0d1a1e; --accent-soft:#1d2f35;
+  --high:#ff8a80; --high-bg:#3a1f1c; --med:#f2a65a; --med-bg:#38280f; --low:#a6b0c0; --low-bg:#262a31;
+  --ok:#5fd08e; --ok-bg:#16301f; --warn:#f2a65a; --warn-bg:#38280f; --bad:#ff8a80; --bad-bg:#3a1f1c; --none:#6b7280;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--accent)}
+.wrap{max-width:1500px;margin:0 auto;padding:0 16px}
+
+/* header */
+header.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.top .wrap{display:flex;align-items:center;gap:20px;min-height:56px;flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:-.01em;font-size:16px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand i{width:10px;height:10px;border-radius:2px;background:var(--accent);display:inline-block}
+nav.tabs{display:flex;gap:4px}
+nav.tabs a{padding:8px 14px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:600}
+nav.tabs a:hover{background:var(--surface2);color:var(--ink)}
+nav.tabs a.on{background:var(--accent-soft);color:var(--accent)}
+.asof{margin-left:auto;color:var(--muted);font-size:12.5px;text-align:right}
+.asof b{color:var(--ink);font-weight:600}
+
+main{padding:20px 0 64px}
+h1{font-size:22px;margin:0 0 2px;letter-spacing:-.015em}
+.sub{color:var(--muted);margin:0 0 16px}
+
+/* cards & controls */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:12px 14px;margin-bottom:14px}
+.filters label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.filters select,.filters input{min-width:130px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink)}
+.filters input[type=number]{min-width:0;width:84px}
+.filters input[type=search]{min-width:190px}
+.btn{border:1px solid var(--line);background:var(--surface);padding:7px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sm{padding:4px 9px;font-size:12.5px}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{padding:12px 14px}
+.kpi .l{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+.kpi .v{font-size:24px;font-weight:700;letter-spacing:-.02em;margin-top:2px}
+.kpi .n{font-size:12px;color:var(--muted);margin-top:1px}
+.kpi.bad .v{color:var(--bad)} .kpi.ok .v{color:var(--ok)}
+
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:22px 0 8px;font-weight:700}
+
+/* checks */
+details.chk{border:1px solid var(--line);background:var(--surface);border-radius:12px;margin-bottom:8px;box-shadow:var(--shadow)}
+details.chk>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:78px 1fr auto auto 18px;gap:12px;align-items:center;padding:11px 14px}
+details.chk>summary::-webkit-details-marker{display:none}
+details.chk>summary::after{content:"▸";color:var(--muted);transition:transform .15s}
+details.chk[open]>summary::after{transform:rotate(90deg)}
+details.chk.pass>summary{opacity:.62}
+details.chk.pass>summary::after{content:""}
+.chk .t{font-weight:600}
+.chk .d{color:var(--muted);font-size:12.5px;margin-top:1px}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-align:center}
+.badge.high{background:var(--high-bg);color:var(--high)} .badge.med{background:var(--med-bg);color:var(--med)} .badge.low{background:var(--low-bg);color:var(--low)} .badge.pass{background:var(--ok-bg);color:var(--ok)}
+.cnt{font-weight:700;font-size:16px;text-align:right;min-width:46px}
+.imp{font-size:12.5px;color:var(--muted);text-align:right;min-width:110px}
+.chk .body{border-top:1px solid var(--line);padding:10px 14px 14px}
+.tools{display:flex;gap:8px;align-items:center;margin-bottom:8px;color:var(--muted);font-size:12.5px}
+.tools .sp{flex:1}
+
+/* tables */
+.tw{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface2);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);z-index:2}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right}
+td.wrap-d{white-space:normal;min-width:260px;max-width:520px}
+tbody tr:hover td{background:var(--surface2)}
+.mono{font-feature-settings:"tnum";}
+.muted{color:var(--muted)}
+.pill{display:inline-block;padding:1px 7px;border-radius:6px;font-size:11.5px;font-weight:600;background:var(--low-bg);color:var(--low)}
+.pill.Open{background:var(--accent-soft);color:var(--accent)} .pill.Shipped{background:var(--ok-bg);color:var(--ok)} .pill.Cancelled{background:var(--low-bg);color:var(--low)}
+
+/* bars */
+.bars{padding:12px 14px}
+.brow{display:grid;grid-template-columns:150px 1fr 230px;gap:10px;align-items:center;padding:3px 0;font-size:12.5px}
+.brow>span:last-child{white-space:nowrap}
+.brow.click{cursor:pointer;border-radius:6px} .brow.click:hover{background:var(--surface2)}
+.brow.sel{background:var(--accent-soft)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--low-bg)}
+.bar span{display:block;height:100%}
+.bar .done{background:var(--ok)} .bar .pend{background:var(--bad)} .bar .check{background:var(--warn)} .bar .blank{background:var(--none);opacity:.45} .bar .single{background:var(--accent)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:2px 0 6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* tracking grid */
+table.grid th.g{text-align:center;border-left:1px solid var(--line);color:var(--ink)}
+table.grid td.c{text-align:center;padding:4px 6px;border-left:1px solid var(--line);font-weight:700;width:58px;min-width:58px}
+table.grid th.s{text-align:center;font-size:10.5px;white-space:normal;line-height:1.15;min-width:58px;border-left:1px solid var(--line)}
+td.c.done{color:var(--ok);background:var(--ok-bg)} td.c.pend{color:var(--bad);background:var(--bad-bg)} td.c.check{color:var(--warn);background:var(--warn-bg)}
+td.c.blank{color:var(--none)} td.c.na{color:var(--none);opacity:.5}
+td.c.inf{outline:1.5px dashed currentColor;outline-offset:-4px}
+th.stick,td.stick{position:sticky;left:0;z-index:1;background:var(--surface)}
+th.stick{z-index:3;background:var(--surface2)}
+td.stick{min-width:104px}
+td.stick2,th.stick2{position:sticky;left:104px}
+table.grid thead tr:nth-child(2) th{top:32px}
+tbody tr:hover td.stick{background:var(--surface2)}
+.rdy{display:flex;align-items:center;gap:6px;min-width:90px}
+.rdy .bar{flex:1;height:8px;min-width:46px}
+.late{color:var(--bad);font-weight:600} .soon{color:var(--warn);font-weight:600}
+tr.clickable{cursor:pointer}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 6px 3px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:12.5px}
+.chip button{border:0;background:transparent;cursor:pointer;font-size:15px;line-height:1;color:inherit}
+
+/* upload */
+.drop{border:2px dashed var(--line);border-radius:14px;padding:34px 20px;text-align:center;background:var(--surface);cursor:pointer;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop b{display:block;font-size:16px;margin-bottom:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pad{padding:14px 16px}
+.note{padding:10px 12px;border-radius:8px;font-size:13px;margin:10px 0}
+.note.warn{background:var(--warn-bg);color:var(--warn)} .note.bad{background:var(--bad-bg);color:var(--bad)} .note.ok{background:var(--ok-bg);color:var(--ok)} .note.info{background:var(--accent-soft);color:var(--accent)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:600}
+ul.hist{list-style:none;margin:0;padding:0;font-size:13px}
+ul.hist li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+ul.hist li:last-child{border:0}
+.empty{padding:48px 20px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.progress{height:6px;border-radius:4px;background:var(--low-bg);overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(10,10,8,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.on{display:flex}
+.modal .box{background:var(--surface);border-radius:14px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;border:1px solid var(--line)}
+.modal h3{margin:0 0 4px;font-size:17px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 16px;margin-top:12px}
+.dgrid div small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.dgrid div span{font-weight:600;word-break:break-word}
+.dgrid .full{grid-column:1/-1}
+
+@media (max-width:760px){
+  .asof{margin-left:0;text-align:left;width:100%}
+  details.chk>summary{grid-template-columns:64px 1fr auto 14px}
+  .imp{display:none}
+  .grid2{grid-template-columns:1fr}
+  .brow{grid-template-columns:90px 1fr 120px;font-size:11.5px}
+  td.stick2,th.stick2{position:static}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><i></i>Order Tracker</div>
+    <nav class="tabs" id="nav">
+      <a href="#audit" data-r="audit">Audit</a>
+      <a href="#materials" data-r="materials">Material tracking</a>
+      <a href="#upload" data-r="upload">Upload</a>
+    </nav>
+    <div class="asof" id="asof"></div>
+  </div>
+</header>
+
+<main><div class="wrap" id="view"></div></main>
+
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/* ============================================================
+   CONFIG  –  paste your Apps Script Web App URL (ends with /exec)
+   ============================================================ */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxqgkGYVMY8GIOCmADHNbxxWsg_-eOAAK7phbG7T1ILtv3hL__7_4qI6GAZIJBCHgTg/exec';
+
+/* ============================================================
+   Helpers
+   ============================================================ */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtInt = n => (n == null || isNaN(n)) ? '—' : Math.round(n).toLocaleString('en-US');
+const fmtMoney = n => (n == null || isNaN(n)) ? '—' : (n < 0 ? '−' : '') + '$' + Math.abs(Math.round(n)).toLocaleString('en-US');
+const fmtDec = (n, d = 2) => (n == null || isNaN(n)) ? '—' : n.toFixed(d);
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const isIso = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const fmtDate = v => { if (!isIso(v)) return v == null ? '—' : String(v); return v.slice(8) + ' ' + MON[+v.slice(5, 7) - 1] + ' ' + v.slice(0, 4); };
+const isoLocal = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const TODAY = isoLocal(new Date());
+const dayDiff = (a, b) => Math.round((Date.parse(a + 'T00:00:00Z') - Date.parse(b + 'T00:00:00Z')) / 864e5);
+const num = v => (v === null || v === undefined || v === '' || isNaN(+v)) ? null : +v;
+const blank = v => v === null || v === undefined || (typeof v === 'string' && v.trim() === '');
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+function download(name, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+const csvCell = v => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+
+/* ============================================================
+   API (Apps Script).  POST + text/plain avoids CORS preflight.
+   ============================================================ */
+const state = { rows: null, meta: null, columns: null, key: store.get('ot_key') || '', loading: false, loadErr: null };
+
+async function api(action, payload = {}) {
+  if (!API_URL || API_URL.startsWith('PASTE_')) throw new Error('API_URL is not set in index.html');
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await fetch(API_URL, {
+      method: 'POST', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, key: state.key, ...payload })
+    });
+    const json = await res.json();
+    if (json.ok === false && json.error === 'unauthorized') {
+      const k = await askKey(attempt > 0);
+      if (k === null) throw new Error('Access key required');
+      state.key = k; store.set('ot_key', k);
+      continue;
+    }
+    if (json.ok === false) throw new Error(json.error || 'Request failed');
+    return json;
+  }
+  throw new Error('Access key rejected');
+}
+
+function askKey(wrong) {
+  return new Promise(resolve => {
+    openModal(`<h3>Access key</h3>
+      <p class="muted" style="margin:4px 0 12px">${wrong ? 'That key was not accepted. ' : ''}Enter the access key set in your Apps Script project.</p>
+      <input id="keyIn" type="password" autocomplete="off" style="width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface2)">
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+        <button class="btn" id="keyNo">Cancel</button><button class="btn primary" id="keyOk">Continue</button></div>`, true);
+    const inp = $('#keyIn'); inp.focus();
+    const done = v => { closeModal(); resolve(v); };
+    $('#keyOk').onclick = () => done(inp.value);
+    $('#keyNo').onclick = () => done(null);
+    inp.onkeydown = e => { if (e.key === 'Enter') done(inp.value); };
+  });
+}
+function openModal(html, sticky) { $('#modalBox').innerHTML = html; $('#modal').classList.add('on'); $('#modal').dataset.sticky = sticky ? '1' : ''; }
+function closeModal() { $('#modal').classList.remove('on'); }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !e.currentTarget.dataset.sticky) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').dataset.sticky) closeModal(); });
+
+async function loadData(force) {
+  if (state.rows && !force) return;
+  state.loading = true; state.loadErr = null; render();
+  try {
+    const d = await api('data');
+    if (d.empty) { state.rows = null; state.meta = null; }
+    else {
+      state.meta = d.meta; state.columns = d.columns;
+      state.rows = d.rows.map((a, i) => { const o = { _i: i }; d.columns.forEach((c, j) => o[c] = a[j]); return o; });
+      prepareRows();
+    }
+  } catch (e) { state.loadErr = e.message; }
+  state.loading = false; render();
+}
+
+/* ============================================================
+   Shared domain logic
+   ============================================================ */
+const SIZES = ['XXS','XS','S','M','L','XL','XXL','3XL'];
+
+function prepareRows() {
+  state.rows.forEach(r => {
+    r.qty = num(r['Total Quantity']) || 0;
+    r.val = num(r['Value']) || 0;
+    r.mode = String(r['Trans. Mode'] ?? '').trim();
+    r.stages = evalStages(r);
+  });
+}
+
+function normStatus(v) {
+  if (blank(v)) return { s: 'blank', tip: 'Not updated' };
+  if (typeof v === 'number') return { s: 'done', tip: String(v) };
+  if (isIso(v)) return { s: 'done', tip: fmtDate(v) };
+  const t = String(v).trim(), l = t.toLowerCase();
+  if (/cancel/.test(l)) return { s: 'na', tip: t };
+  if (/\bnot\b|^no\b|pending/.test(l)) return { s: 'pend', tip: t };
+  if (/check/.test(l)) return { s: 'check', tip: t };
+  if (/^(done|pass|inhoused|in-housed|stock|ok|yes|rds|grs|rws)/.test(l)) return { s: 'done', tip: t };
+  return { s: 'check', tip: t };
+}
+function dateStage(r, stCol, dtCol, label) {
+  const st = r[stCol], dt = r[dtCol];
+  if (!blank(st)) { const n = normStatus(st); n.tip = label + ': ' + n.tip + (isIso(dt) ? ' (date ' + fmtDate(dt) + ')' : ''); return n; }
+  if (!blank(dt)) {
+    if (String(dt).toLowerCase() === 'stock') return { s: 'done', tip: label + ': from stock', inf: true };
+    if (isIso(dt)) return dt <= TODAY ? { s: 'done', tip: label + ': date ' + fmtDate(dt) + ' passed (assumed in-house)', inf: true }
+                                      : { s: 'pend', tip: label + ': expected ' + fmtDate(dt), inf: true };
+  }
+  return { s: 'blank', tip: label + ': not updated' };
+}
+const STAGES = [
+  { id:'fabric', label:'Fabric',     grp:'Materials',  get: r => dateStage(r, 'Fabric In Status', 'Fabric In DT', 'Fabric') },
+  { id:'trims',  label:'Trims',      grp:'Materials',  get: r => dateStage(r, 'Trims In Status', 'Trims In DT', 'Trims') },
+  { id:'finish', label:'Finishing',  grp:'Materials',  col:'Finishing item In status', opt:true },
+  { id:'dev',    label:'Dev test',   grp:'Testing',    col:'Development Test status' },
+  { id:'fop',    label:'FOP test',   grp:'Testing',    col:'FOP Test Status' },
+  { id:'carton', label:'Carton',     grp:'Packing',    col:'Carton Booking' },
+  { id:'sdry',   label:'Super dry',  grp:'Packing',    col:'Super Dry Booking' },
+  { id:'tissue', label:'Tissue',     grp:'Packing',    col:'Tissue paper Booking' },
+  { id:'void',   label:'Void sticker', grp:'Packing',  col:'Void Sticker Booking' },
+  { id:'poly',   label:'Poly bag',   grp:'Packing',    col:'Poly bag booking' },
+  { id:'psticker', label:'Poly sticker', grp:'Packing', col:'Poly sticker' },
+  { id:'vessel', label:'Vessel',     grp:'Logistics',  col:'Vessel booking' },
+  { id:'asn',    label:'FM ASN',     grp:'Logistics',  col:'FM ASN' },
+  { id:'bulk',   label:'Bulk H/O',   grp:'Logistics',  col:'Bulk Handover  confirmation' },
+  { id:'tc',     label:'TC',         grp:'Compliance', col:'TC Done/Not Done', opt:true },
+  { id:'sp',     label:'SharePoint', grp:'Compliance', col:"Upload to Levi's Sharepoint done/not", opt:true }
+];
+function evalStages(r) {
+  const out = {}; let done = 0, app = 0, pend = 0, blankReq = 0, req = 0;
+  STAGES.forEach(st => {
+    let x = st.get ? st.get(r) : normStatus(r[st.col]);
+    if (st.col) x.tip = st.label + ': ' + x.tip;
+    if (st.opt && x.s === 'blank') x = { s: 'na', tip: st.label + ': not applicable' };
+    out[st.id] = x;
+    if (x.s !== 'na') { app++; if (x.s === 'done') done++; if (x.s === 'pend') pend++; }
+    if (!st.opt) { req++; if (x.s === 'blank') blankReq++; }
+  });
+  out._done = done; out._app = app; out._pend = pend;
+  out._pct = app ? Math.round(done / app * 100) : 0;
+  out._notUpdated = blankReq === req;
+  return out;
+}
+
+/* ============================================================
+   AUDIT
+   ============================================================ */
+const audit = { season: 'all', brand: 'all', region: 'all', status: 'active', tol: 5, open: new Set(), full: new Set() };
+
+function buildChecks(rows, tol) {
+  const live = rows.filter(r => r.Status !== 'Cancelled');
+  const poKey = r => r.PO + '|' + r.PC9;
+  const dupCount = {}; live.forEach(r => dupCount[poKey(r)] = (dupCount[poKey(r)] || 0) + 1);
+  const dom = {}; // dominant spelling per column
+  const LABEL_COLS = ['Trans. Mode','Gender','3rd Party PO','Fabric In Status','Trims In Status'];
+  LABEL_COLS.forEach(c => {
+    const g = {};
+    live.forEach(r => { const v = r[c]; if (typeof v === 'string' && v.trim() && !isIso(v)) { const k = v.trim().toLowerCase(); (g[k] = g[k] || {})[v] = (g[k][v] || 0) + 1; } });
+    Object.keys(g).forEach(k => { dom[c + '|' + k] = Object.entries(g[k]).sort((a, b) => b[1] - a[1])[0][0]; });
+  });
+  const T = tol / 100;
+  const D = [
+    { id:'price', grp:'Commercial', sev:'high', title:'PO price needs correction',
+      desc:'Price status is “Need Correction” – PO price differs from the final price.',
+      test: r => r['PO Price Status'] === 'Need Correction' ? { detail:
+        `PO $${fmtDec(num(r['PO Price']))} → final $${fmtDec(num(r['Final Price']))} (diff ${fmtDec(num(r['Price Diff.']))}/pc)` + (!blank(r['Price correction template']) && String(r['Price correction template']).trim().toUpperCase() !== 'NA' ? ' · ' + r['Price correction template'] : ' · no correction note'),
+        impact: (num(r['Price Diff.']) || 0) * r.qty } : null, impactLabel:'net value' },
+    { id:'short', grp:'Shipment', sev:'high', title:'Short shipment beyond tolerance',
+      desc:'Shipped quantity is below the order quantity by more than the tolerance.',
+      test: r => { if (r.Status !== 'Shipped') return null; const s = num(r['Ship qty']); if (s === null || !r.qty) return null; const d = s - r.qty;
+        return d < 0 && Math.abs(d) / r.qty > T ? { detail:`Shipped ${fmtInt(s)} of ${fmtInt(r.qty)} (${fmtInt(d)} pcs, ${fmtDec(d / r.qty * 100, 1)}%)`, impact: d * (num(r['PO Price']) || 0) } : null; }, impactLabel:'value short' },
+    { id:'excess', grp:'Shipment', sev:'med', title:'Excess shipment beyond tolerance',
+      desc:'Shipped quantity is above the order quantity by more than the tolerance.',
+      test: r => { if (r.Status !== 'Shipped') return null; const s = num(r['Ship qty']); if (s === null || !r.qty) return null; const d = s - r.qty;
+        return d > 0 && d / r.qty > T ? { detail:`Shipped ${fmtInt(s)} vs ${fmtInt(r.qty)} (+${fmtInt(d)} pcs, +${fmtDec(d / r.qty * 100, 1)}%)`, impact: d * (num(r['PO Price']) || 0) } : null; }, impactLabel:'value excess' },
+    { id:'shipblank', grp:'Shipment', sev:'high', title:'Shipped but ship quantity missing',
+      desc:'Status is Shipped, but the Ship qty cell is empty.',
+      test: r => r.Status === 'Shipped' && num(r['Ship qty']) === null ? { detail:`Order qty ${fmtInt(r.qty)}, shipment value ${fmtMoney(num(r['Shipment value']))}`, impact: r.val } : null, impactLabel:'order value' },
+    { id:'shortcalc', grp:'Shipment', sev:'low', title:'Short/Excess column does not match Ship − Order qty',
+      desc:'The “Short/Exc shipment” figure disagrees with Ship qty minus Total Quantity.',
+      test: r => { if (r.Status !== 'Shipped') return null; const s = num(r['Ship qty']), x = num(r['Short/Exc shipment']); if (s === null || x === null) return null;
+        return Math.round(s - r.qty) !== Math.round(x) ? { detail:`Column says ${fmtInt(x)}, calculated ${fmtInt(s - r.qty)}` } : null; } },
+    { id:'overdue', grp:'Shipment', sev:'high', title:'Open order past Plan EXF',
+      desc:'Order is still Open but its planned ex-factory date has passed.',
+      test: r => r.Status === 'Open' && isIso(r['Plan EXF']) && r['Plan EXF'] < TODAY ? { detail:`Plan EXF ${fmtDate(r['Plan EXF'])} – ${dayDiff(TODAY, r['Plan EXF'])} days overdue`, impact: r.val } : null, impactLabel:'order value' },
+    { id:'hod', grp:'Shipment', sev:'med', title:'HOD delay recorded',
+      desc:'HOD status shows a delay (factory- or buyer-side).',
+      test: r => /delay/i.test(r['HOD status'] || '') ? { detail:`${r['HOD status']} · HOD ${fmtDate(r['HOD'])}` } : null },
+    { id:'sizes', grp:'Data integrity', sev:'high', title:'Size breakdown ≠ Total Quantity',
+      desc:'XXS…3XL columns do not add up to the order quantity.',
+      test: r => { const s = SIZES.reduce((a, k) => a + (num(r[k]) || 0), 0); return s !== r.qty ? { detail:`Sizes sum ${fmtInt(s)} vs total ${fmtInt(r.qty)} (Δ ${fmtInt(s - r.qty)})` } : null; } },
+    { id:'dup', grp:'Data integrity', sev:'low', title:'Same PO + PC9 appears more than once',
+      desc:'May be a legitimate split – verify it is not a double entry.',
+      test: r => dupCount[poKey(r)] > 1 ? { detail:`${dupCount[poKey(r)]} lines share PO ${r.PO} / ${r.PC9}` } : null },
+    { id:'plant', grp:'Data integrity', sev:'med', title:'Plant code missing or TBA',
+      desc:'No confirmed plant code on the order line.',
+      test: r => blank(r['Plant Code']) || String(r['Plant Code']).toUpperCase() === 'TBA' ? { detail:`Plant code: ${blank(r['Plant Code']) ? '(empty)' : r['Plant Code']}` } : null },
+    { id:'fields', grp:'Data integrity', sev:'low', title:'Required fields empty',
+      desc:'Contract No., Gender, Material Description or Region is blank.',
+      test: r => { const m = ['Contract No.','Gender','Material Description','Region'].filter(c => blank(r[c])); return m.length ? { detail:'Missing: ' + m.join(', ') } : null; } },
+    { id:'labels', grp:'Data integrity', sev:'low', title:'Inconsistent spelling / spacing',
+      desc:'Same value typed differently (e.g. “SEA” vs “Sea”, trailing spaces) – breaks filters and pivots.',
+      test: r => { const f = []; LABEL_COLS.forEach(c => { const v = r[c]; if (typeof v === 'string' && v.trim() && !isIso(v)) { const d = dom[c + '|' + v.trim().toLowerCase()]; if (d && d !== v) f.push(`${c}: “${v}” → “${d}”`); } }); return f.length ? { detail: f.join(' · ') } : null; } },
+    { id:'defer', grp:'Data integrity', sev:'low', title:'Deferred / improved EXF without a remark',
+      desc:'An updated EXF date is recorded but the reason column is empty.',
+      test: r => !blank(r['Deffered/ Improvement EXF']) && blank(r['Deffered/ Improvement Remark']) ? { detail:`New EXF ${fmtDate(r['Deffered/ Improvement EXF'])} – no remark` } : null },
+    { id:'costnote', grp:'Commercial', sev:'med', title:'Cost entry without a reason',
+      desc:'Air freight, discount or forwarder penalty has an amount but no note.',
+      test: r => { const m = []; if (num(r['Air freight cost']) && blank(r['Air freight cost Remarks'])) m.push('Air freight ' + fmtMoney(num(r['Air freight cost'])));
+        if (num(r['Discount Value']) && blank(r['Discount Note'])) m.push('Discount ' + fmtMoney(num(r['Discount Value'])));
+        if (num(r['Forwarder Penalty']) && blank(r['Forwarder Penalty Reason'])) m.push('Penalty ' + fmtMoney(num(r['Forwarder Penalty'])));
+        return m.length ? { detail: m.join(' · ') + ' – no note' } : null; } },
+    { id:'stale', grp:'Data integrity', sev:'low', title:'Shipped but tracking still shows pending',
+      desc:'Material-tracking stages were never closed after shipment (tracker out of date).',
+      test: r => { if (r.Status !== 'Shipped') return null; const p = STAGES.filter(s => r.stages[s.id].s === 'pend').map(s => s.label); return p.length ? { detail:'Still pending: ' + p.join(', ') } : null; } }
+  ];
+  D.forEach(c => { c.hits = []; });
+  live.forEach(r => D.forEach(c => { const h = c.test(r); if (h) c.hits.push({ r, detail: h.detail, impact: h.impact }); }));
+  return D;
+}
+
+function auditScope(r) {
+  const f = audit;
+  if (f.season !== 'all' && r.Season !== f.season) return false;
+  if (f.brand !== 'all' && r.Brand !== f.brand) return false;
+  if (f.region !== 'all' && r.Region !== f.region) return false;
+  if (f.status === 'active') return r.Status !== 'Cancelled';
+  if (f.status !== 'all') return r.Status === f.status;
+  return true;
+}
+const uniq = (rows, c) => [...new Set(rows.map(r => r[c]).filter(v => !blank(v)))].sort();
+const seasonKey = s => { const t = String(s); const y = +(t.match(/\d+$/) || [0])[0]; return y * 10 + (t.startsWith('H2') ? 2 : t.startsWith('H1') ? 1 : 0); };
+const opts = (list, cur, allLabel) => `<option value="all">${allLabel}</option>` + list.map(v => `<option ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
+
+function renderAudit() {
+  const rows = state.rows;
+  const checks = buildChecks(rows, audit.tol);
+  const scope = rows.filter(auditScope);
+  const inScope = new Set(scope.map(r => r._i));
+  checks.forEach(c => { c.sh = c.hits.filter(h => inScope.has(h.r._i)); });
+  const flagged = new Set(); checks.filter(c => c.sev !== 'low').forEach(c => c.sh.forEach(h => flagged.add(h.r._i)));
+  const failing = checks.filter(c => c.sh.length).length;
+  const price = checks.find(c => c.id === 'price');
+  const priceNet = price.sh.reduce((a, h) => a + (h.impact || 0), 0);
+  const live = scope.filter(r => r.Status !== 'Cancelled');
+  const seasons = uniq(rows, 'Season').sort((a, b) => seasonKey(b) - seasonKey(a));
+
+  const bySeason = {}; scope.forEach(r => { bySeason[r.Season] = bySeason[r.Season] || { n: 0, f: 0 }; bySeason[r.Season].n++; if (flagged.has(r._i)) bySeason[r.Season].f++; });
+  const bsKeys = Object.keys(bySeason).sort((a, b) => seasonKey(a) - seasonKey(b));
+  const maxPct = Math.max(1, ...bsKeys.map(k => bySeason[k].f / bySeason[k].n));
+
+  const order = { high: 0, med: 1, low: 2 };
+  const failList = checks.filter(c => c.sh.length).sort((a, b) => order[a.sev] - order[b.sev] || b.sh.length - a.sh.length);
+  const passList = checks.filter(c => !c.sh.length);
+
+  const checkHtml = c => {
+    const open = audit.open.has(c.id), pass = !c.sh.length;
+    const impact = c.impactLabel && c.sh.length ? fmtMoney(c.sh.reduce((a, h) => a + (h.impact || 0), 0)) + ' ' + c.impactLabel : '';
+    const lim = audit.full.has(c.id) ? c.sh.length : 100;
+    return `<details class="chk ${pass ? 'pass' : ''}" data-id="${c.id}" ${open && !pass ? 'open' : ''}>
+      <summary><span class="badge ${pass ? 'pass' : c.sev}">${pass ? 'Passed' : c.sev === 'med' ? 'Medium' : c.sev}</span>
+        <span><div class="t">${esc(c.title)} <span class="muted" style="font-weight:500">· ${c.grp}</span></div><div class="d">${esc(c.desc)}</div></span>
+        <span class="imp">${impact}</span><span class="cnt">${pass ? '0' : fmtInt(c.sh.length)}</span></summary>
+      ${pass || !open ? '' : `<div class="body">
+        <div class="tools"><span>Showing ${fmtInt(Math.min(lim, c.sh.length))} of ${fmtInt(c.sh.length)}</span><span class="sp"></span>
+          ${c.sh.length > lim ? `<button class="btn sm" data-act="full" data-id="${c.id}">Show all</button>` : ''}
+          <button class="btn sm" data-act="csv" data-id="${c.id}">Export CSV</button></div>
+        <div class="tw" style="max-height:420px"><table><thead><tr><th>PO</th><th>PC9</th><th>Season</th><th>Brand</th><th>Country</th><th>Status</th><th class="num">Qty</th><th>Finding</th></tr></thead><tbody>
+        ${c.sh.slice(0, lim).map(h => `<tr><td class="mono">${esc(h.r.PO)}</td><td>${esc(h.r.PC9)}</td><td>${esc(h.r.Season)}</td><td>${esc(h.r.Brand)}</td><td>${esc(h.r.Country)}</td><td><span class="pill ${esc(h.r.Status)}">${esc(h.r.Status)}</span></td><td class="num">${fmtInt(h.r.qty)}</td><td class="wrap-d">${esc(h.detail)}</td></tr>`).join('')}
+        </tbody></table></div></div>`}
+    </details>`;
+  };
+
+  $('#view').innerHTML = `
+    <h1>Audit</h1><p class="sub">Automatic checks on prices, shipments and data quality. Cancelled orders are skipped.</p>
+    <div class="card filters">
+      <label>Season<select data-f="season">${opts(seasons, audit.season, 'All seasons')}</select></label>
+      <label>Brand<select data-f="brand">${opts(uniq(rows, 'Brand'), audit.brand, 'All brands')}</select></label>
+      <label>Region<select data-f="region">${opts(uniq(rows, 'Region'), audit.region, 'All regions')}</select></label>
+      <label>Status<select data-f="status">
+        ${[['active','Active (Open + Shipped)'],['all','All'],['Shipped','Shipped'],['Open','Open'],['Cancelled','Cancelled']].map(([v, l]) => `<option value="${v}" ${audit.status === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Ship qty tolerance %<input type="number" min="0" max="50" step="0.5" value="${audit.tol}" data-f="tol"></label>
+      <span style="flex:1"></span>
+      <button class="btn" data-act="csvall">Export all findings</button>
+    </div>
+    <div class="kpis">
+      <div class="card kpi"><div class="l">Orders in scope</div><div class="v">${fmtInt(scope.length)}</div><div class="n">${fmtInt(live.reduce((a, r) => a + r.qty, 0))} pcs</div></div>
+      <div class="card kpi"><div class="l">Order value</div><div class="v">${fmtMoney(live.reduce((a, r) => a + r.val, 0))}</div><div class="n">excl. cancelled</div></div>
+      <div class="card kpi ${failing ? 'bad' : 'ok'}"><div class="l">Checks failing</div><div class="v">${failing} <span class="muted" style="font-size:15px">/ ${checks.length}</span></div><div class="n">${failList.filter(c => c.sev === 'high').length} high severity</div></div>
+      <div class="card kpi ${flagged.size ? 'bad' : 'ok'}"><div class="l">Orders flagged</div><div class="v">${fmtInt(flagged.size)}</div><div class="n">${live.length ? fmtDec(flagged.size / live.length * 100, 1) : 0}% of scope · high/medium only</div></div>
+      <div class="card kpi"><div class="l">Price correction exposure</div><div class="v">${fmtMoney(priceNet)}</div><div class="n">${fmtInt(price.sh.length)} lines · net of PO vs final</div></div>
+    </div>
+    ${bsKeys.length > 1 ? `<h2>Flagged orders by season</h2><div class="card bars">${bsKeys.map(k => { const p = bySeason[k].f / bySeason[k].n; return `<div class="brow"><span>${esc(k)}</span><div class="bar"><span class="single" style="width:${p / maxPct * 100}%"></span></div><span class="muted">${bySeason[k].f} of ${bySeason[k].n} · ${fmtDec(p * 100, 0)}%</span></div>`; }).join('')}</div>` : ''}
+    <h2>Findings (${failList.length})</h2>
+    ${failList.length ? failList.map(checkHtml).join('') : '<div class="card empty"><b>No findings for this selection</b>All checks passed.</div>'}
+    ${passList.length ? `<h2>Passed (${passList.length})</h2>${passList.map(checkHtml).join('')}` : ''}
+  `;
+  audit._checks = checks;
+}
+
+function exportCheck(c) {
+  const head = ['Check','Severity','PO','PC9','Season','Brand','Country','Status','Qty','Finding','Impact'];
+  const lines = [head.join(',')];
+  c.sh.forEach(h => lines.push([c.title, c.sev, h.r.PO, h.r.PC9, h.r.Season, h.r.Brand, h.r.Country, h.r.Status, h.r.qty, h.detail, h.impact == null ? '' : Math.round(h.impact)].map(csvCell).join(',')));
+  return lines;
+}
+
+/* ============================================================
+   MATERIAL TRACKING
+   ============================================================ */
+const mt = { scope: 'open', season: 'all', region: 'all', brand: 'all', q: '', sort: 'exf', stage: null, limit: 200 };
+
+function mtScope(r) {
+  if (mt.season !== 'all' && r.Season !== mt.season) return false;
+  if (mt.region !== 'all' && r.Region !== mt.region) return false;
+  if (mt.brand !== 'all' && r.Brand !== mt.brand) return false;
+  if (mt.q) { const q = mt.q.toLowerCase(); if (!(String(r.PO) + ' ' + r.PC9 + ' ' + (r.Color || '') + ' ' + (r['Material Description'] || '') + ' ' + (r.Country || '')).toLowerCase().includes(q)) return false; }
+  if (mt.scope === 'open') return r.Status === 'Open';
+  if (mt.scope === 'stale') return r.Status === 'Shipped' && r.stages._pend > 0;
+  if (mt.scope === 'tracked') return r.Status !== 'Cancelled' && !r.stages._notUpdated;
+  return r.Status !== 'Cancelled';
+}
+
+function renderMaterials() {
+  const rows = state.rows;
+  const baseScope = rows.filter(mtScope);
+  const stageRows = mt.stage ? baseScope.filter(r => r.stages[mt.stage].s === 'pend' || r.stages[mt.stage].s === 'blank') : baseScope;
+  const sorters = {
+    exf: (a, b) => String(a['Plan EXF']).localeCompare(String(b['Plan EXF'])),
+    ready: (a, b) => a.stages._pct - b.stages._pct || String(a['Plan EXF']).localeCompare(String(b['Plan EXF'])),
+    pend: (a, b) => b.stages._pend - a.stages._pend,
+    qty: (a, b) => b.qty - a.qty
+  };
+  const list = stageRows.slice().sort(sorters[mt.sort]);
+  const seasons = uniq(rows, 'Season').sort((a, b) => seasonKey(b) - seasonKey(a));
+  const nUpd = baseScope.filter(r => r.stages._notUpdated).length;
+  const avg = baseScope.length ? Math.round(baseScope.reduce((a, r) => a + r.stages._pct, 0) / baseScope.length) : 0;
+  const ready = baseScope.filter(r => r.stages._app && r.stages._done === r.stages._app).length;
+  const pendTotal = baseScope.reduce((a, r) => a + r.stages._pend, 0);
+  const qtyTotal = baseScope.reduce((a, r) => a + r.qty, 0);
+  const grps = [...new Set(STAGES.map(s => s.grp))];
+
+  const stageSummary = STAGES.map(st => {
+    const c = { done: 0, pend: 0, check: 0, blank: 0 };
+    baseScope.forEach(r => { const s = r.stages[st.id].s; if (c[s] !== undefined) c[s]++; });
+    const n = c.done + c.pend + c.check + c.blank || 1;
+    return `<div class="brow click ${mt.stage === st.id ? 'sel' : ''}" data-stage="${st.id}" title="Click to list orders where ${esc(st.label)} is pending / not updated">
+      <span><b>${esc(st.label)}</b> <span class="muted">${st.grp}</span></span>
+      <div class="bar"><span class="done" style="width:${c.done / n * 100}%"></span><span class="check" style="width:${c.check / n * 100}%"></span><span class="pend" style="width:${c.pend / n * 100}%"></span><span class="blank" style="width:${c.blank / n * 100}%"></span></div>
+      <span class="muted">${c.done} done · ${c.pend} pending · ${c.blank} blank</span></div>`;
+  }).join('');
+
+  const reqBySeason = {};
+  baseScope.forEach(r => { const a = num(r['Carton Required Qty.']), b = num(r['Super Dry Qty. With Wastage']); if (a || b) { const o = reqBySeason[r.Season] = reqBySeason[r.Season] || { n: 0, car: 0, sd: 0, cr: {} }; o.n++; o.car += a || 0; o.sd += b || 0; if (r['Carton Type']) o.cr[r['Carton Type']] = (o.cr[r['Carton Type']] || 0) + (a || 0); } });
+  const reqKeys = Object.keys(reqBySeason).sort((a, b) => seasonKey(b) - seasonKey(a));
+
+  const exfCell = r => { const d = r['Plan EXF']; if (!isIso(d)) return '—'; const n = dayDiff(d, TODAY);
+    if (r.Status !== 'Open') return fmtDate(d);
+    return `${fmtDate(d)} <span class="${n < 0 ? 'late' : n <= 14 ? 'soon' : 'muted'}">${n < 0 ? Math.abs(n) + 'd late' : n === 0 ? 'today' : 'in ' + n + 'd'}</span>`; };
+
+  $('#view').innerHTML = `
+    <h1>Material tracking</h1><p class="sub">Readiness of fabric, trims, tests, packing materials and logistics for each order line. Hover a cell for details; click a row for the full record.</p>
+    <div class="card filters">
+      <label>Show<select data-m="scope">${[['open','Open orders'],['stale','Shipped, still pending'],['tracked','All with tracking data'],['all','All (excl. cancelled)']].map(([v, l]) => `<option value="${v}" ${mt.scope === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Season<select data-m="season">${opts(seasons, mt.season, 'All seasons')}</select></label>
+      <label>Region<select data-m="region">${opts(uniq(rows, 'Region'), mt.region, 'All regions')}</select></label>
+      <label>Brand<select data-m="brand">${opts(uniq(rows, 'Brand'), mt.brand, 'All brands')}</select></label>
+      <label>Search<input type="search" placeholder="PO, PC9, colour, country" value="${esc(mt.q)}" data-m="q"></label>
+      <label>Sort<select data-m="sort">${[['exf','Plan EXF (earliest)'],['ready','Readiness (lowest)'],['pend','Most pending items'],['qty','Quantity (high)']].map(([v, l]) => `<option value="${v}" ${mt.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    </div>
+    <div class="kpis">
+      <div class="card kpi"><div class="l">Order lines</div><div class="v">${fmtInt(baseScope.length)}</div><div class="n">${fmtInt(qtyTotal)} pcs</div></div>
+      <div class="card kpi"><div class="l">Avg readiness</div><div class="v">${avg}%</div><div class="n">${ready} fully ready</div></div>
+      <div class="card kpi ${pendTotal ? 'bad' : 'ok'}"><div class="l">Pending items</div><div class="v">${fmtInt(pendTotal)}</div><div class="n">explicitly “not done”</div></div>
+      <div class="card kpi ${nUpd ? 'bad' : 'ok'}"><div class="l">Not updated yet</div><div class="v">${fmtInt(nUpd)}</div><div class="n">no tracking entries at all</div></div>
+    </div>
+    ${mt.scope === 'open' && baseScope.length && nUpd === baseScope.length ? `<div class="note info">None of the ${baseScope.length} open orders has tracking columns filled in the Excel file yet. Switch “Show” to <b>All with tracking data</b> to see the history.</div>` : ''}
+    ${baseScope.length ? `
+    <h2>Stage completion</h2>
+    <div class="card bars"><div class="legend"><span><i style="background:var(--ok)"></i>Done</span><span><i style="background:var(--warn)"></i>Needs check</span><span><i style="background:var(--bad)"></i>Pending</span><span><i style="background:var(--none);opacity:.5"></i>Blank</span></div>${stageSummary}</div>
+    ${reqKeys.length ? `<h2>Packing material requirement</h2><div class="tw"><table><thead><tr><th>Season</th><th class="num">Order lines</th><th class="num">Carton required</th><th class="num">Super dry (incl. wastage)</th><th>Carton types</th></tr></thead><tbody>${reqKeys.map(k => { const o = reqBySeason[k]; return `<tr><td>${esc(k)}</td><td class="num">${o.n}</td><td class="num">${fmtInt(o.car)}</td><td class="num">${fmtInt(o.sd)}</td><td class="muted">${Object.entries(o.cr).map(([t, v]) => esc(t) + ' ' + fmtInt(v)).join(' · ')}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
+    <h2>Orders ${mt.stage ? `<span class="chip">${esc(STAGES.find(s => s.id === mt.stage).label)} pending / blank <button data-act="clearstage" aria-label="Clear">×</button></span>` : ''} <span style="text-transform:none;letter-spacing:0;font-weight:500"> · ${fmtInt(list.length)} lines</span></h2>
+    <div class="tw" style="max-height:70vh"><table class="grid"><thead>
+      <tr><th class="stick" rowspan="2">PO</th><th class="stick stick2" rowspan="2">PC9</th><th rowspan="2">Season</th><th rowspan="2">Country</th><th rowspan="2">Mode</th><th class="num" rowspan="2">Qty</th><th rowspan="2">Plan EXF</th><th rowspan="2">Ready</th>
+        ${grps.map(g => `<th class="g" colspan="${STAGES.filter(s => s.grp === g).length}">${g}</th>`).join('')}</tr>
+      <tr>${STAGES.map(s => `<th class="s">${esc(s.label)}</th>`).join('')}</tr></thead><tbody>
+      ${list.slice(0, mt.limit).map(r => { const S = r.stages; return `<tr class="clickable" data-i="${r._i}">
+        <td class="stick mono">${esc(r.PO)}</td><td class="stick stick2">${esc(r.PC9)}</td><td>${esc(r.Season)}</td><td>${esc(r.Country)}</td><td>${esc(r.mode)}</td><td class="num">${fmtInt(r.qty)}</td><td>${exfCell(r)}</td>
+        <td><div class="rdy"><div class="bar"><span class="${S._pct >= 100 ? 'done' : S._pct >= 50 ? 'check' : 'pend'}" style="width:${S._pct}%"></span></div><b>${S._pct}%</b></div></td>
+        ${STAGES.map(s => { const x = S[s.id]; return `<td class="c ${x.s} ${x.inf ? 'inf' : ''}" title="${esc(x.tip)}">${{ done: '✓', pend: '✗', check: '?', blank: '–', na: 'n/a' }[x.s]}</td>`; }).join('')}</tr>`; }).join('')}
+      ${list.length ? '' : `<tr><td colspan="${8 + STAGES.length}" class="empty">No order lines match.</td></tr>`}
+      </tbody></table></div>
+    ${list.length > mt.limit ? `<p style="text-align:center"><button class="btn" data-act="more">Show ${Math.min(300, list.length - mt.limit)} more (${fmtInt(list.length - mt.limit)} hidden)</button></p>` : ''}
+    <p class="muted" style="font-size:12px">✓ done · ✗ pending / not done · ? needs check · – not updated · n/a not applicable. A dashed outline means the status was inferred from the date column (no status entered).</p>` : '<div class="card empty"><b>No order lines match</b>Try a different scope or clear the filters.</div>'}
+  `;
+}
+
+function showRow(i) {
+  const r = state.rows[i];
+  const F = [['Status','Status'],['Season','Season'],['Brand','Brand'],['Country','Country'],['Region','Region'],['Plant Code','Plant'],['Color','Colour'],['Material Description','Material'],['Total Quantity','Qty'],['Plan EXF','Plan EXF'],['HOD','HOD'],['Trans. Mode','Mode'],['Contract No.','Contract'],['Carton Type','Carton type'],['Carton Required Qty.','Carton required'],['Super Dry Qty. With Wastage','Super dry (+wastage)'],['Special test req.','Special test'],['RDS/GRS','RDS/GRS'],['TC No.','TC no.'],['PO Price','PO price'],['Final Price','Final price'],['Value','Value']];
+  const cells = F.filter(([k]) => !blank(r[k])).map(([k, l]) => { let v = r[k]; if (isIso(v)) v = fmtDate(v); else if (typeof v === 'number' && !/Code|No\./.test(k)) v = v % 1 ? fmtDec(v) : fmtInt(v); return `<div><small>${l}</small><span>${esc(v)}</span></div>`; }).join('');
+  const st = STAGES.map(s => { const x = r.stages[s.id]; return `<div><small>${esc(s.label)}</small><span style="color:var(--${{done:'ok',pend:'bad',check:'warn',blank:'none',na:'none'}[x.s]})">${{done:'Done',pend:'Pending',check:'Check',blank:'Not updated',na:'n/a'}[x.s]}</span><div class="muted" style="font-size:11.5px">${esc(x.tip.replace(/^[^:]+: /, ''))}</div></div>`; }).join('');
+  openModal(`<div style="display:flex;justify-content:space-between;gap:10px"><div><h3>PO ${esc(r.PO)} · ${esc(r.PC9)}</h3><div class="muted">${esc(r.Season)} · ${esc(r.Country)} · ${fmtInt(r.qty)} pcs · readiness ${r.stages._pct}%</div></div><button class="btn sm" onclick="closeModal()">Close</button></div>
+    <div class="dgrid">${cells}</div><h2>Tracking stages</h2><div class="dgrid">${st}</div>
+    ${r.Remarks ? `<h2>Remarks</h2><div>${esc(r.Remarks)}</div>` : ''}`);
+}
+
+/* ============================================================
+   UPLOAD
+   ============================================================ */
+const KEEP = ['Status','Season','BW DT','ERP Buy Date','Brand','PO','PC5','PC9','Total Quantity','Plan EXF','Shipment Plan','Country','Trans. Mode','Color','Material Description','Wash/Non wash','PPK Status','PPK PC9','Reg./ Reple.','Region','Plant Code','Digital DC','3rd Party PO','Original EX-Fac','Deffered/ Improvement EXF','Deffered/ Improvement Remark','HOD','XXS','XS','S','M','L','XL','XXL','3XL','Ship qty','Short/Exc shipment','HOD status','Costing Price','Upcharge','RFID','Final Price','PO Price','Price Diff.','PO Price Status','Price correction template','Value','Shipment value','Remarks','Air freight cost','Air freight cost Remarks','Discount Value','Discount Note','Forwarder Penalty','Forwarder Penalty Reason','Gender','Fabric In DT','Fabric In Status','Trims In DT','Trims In Status','Finishing item In status','Development Test status','FOP Test Status','Special test req.','Vessel booking','FM ASN','Bulk Handover  confirmation','RDS/GRS','TC Done/Not Done','TC No.',"Upload to Levi's Sharepoint done/not",'Contract No.','Carton Type','Carton Consumption','No. Of Carton','Stock Adjustment','Carton Required Qty.','Carton Booking Qty.','Carton Booking','Super Dry Qty.','Super Dry Qty. With Wastage','Super Dry Booking','Tissue paper Booking','Void Sticker Booking','Poly bag booking','Poly type','Poly sticker'];
+const REQUIRED = ['Status','Season','Brand','PO','PC9','Total Quantity','Plan EXF','Country','Region','PO Price Status','Value'];
+const DATE_COLS = new Set(['BW DT','ERP Buy Date','Plan EXF','Shipment Plan','Original EX-Fac','Deffered/ Improvement EXF','HOD','Fabric In DT','Fabric In Status','Trims In DT']);
+const up = { parsed: null, busy: false, msg: null, info: null };
+let metaCache = null;
+
+function serialToIso(n) { const d = new Date(Math.round((n - 25569) * 864e5)); return d.toISOString().slice(0, 10); }
+
+async function parseWorkbook(file) {
+  if (typeof XLSX === 'undefined') throw new Error('Excel reader failed to load – check your internet connection and reload.');
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  const name = wb.SheetNames.find(n => n.trim().toLowerCase() === 'main') || wb.SheetNames[0];
+  const aoa = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null });
+  let hi = aoa.findIndex((row, i) => i < 8 && row && row.includes('Status') && row.includes('PO'));
+  if (hi < 0) throw new Error(`Could not find the header row (a row containing “Status” and “PO”) in sheet “${name}”.`);
+  const header = aoa[hi].map(h => typeof h === 'string' ? h : (h == null ? '' : String(h)));
+  const idx = {}; header.forEach((h, i) => { if (h && !(h in idx)) idx[h] = i; });
+  const missing = REQUIRED.filter(c => !(c in idx));
+  if (missing.length) throw new Error(`Sheet “${name}” is missing required columns: ${missing.join(', ')}.`);
+  const cols = KEEP.filter(c => c in idx);
+  const absent = KEEP.filter(c => !(c in idx));
+  const out = [];
+  for (let i = hi + 1; i < aoa.length; i++) {
+    const a = aoa[i]; if (!a || blank(a[idx['Status']]) || blank(a[idx['PO']])) continue;
+    out.push(cols.map(c => {
+      let v = a[idx[c]];
+      if (v === undefined || v === null) return null;
+      if (typeof v === 'string') { v = v.replace(/\s+$/, ''); if (v === '') return null; }
+      if (DATE_COLS.has(c) && typeof v === 'number') return serialToIso(v);
+      if (v instanceof Date) return v.toISOString().slice(0, 10);
+      return v;
+    }));
+  }
+  if (!out.length) throw new Error('No order rows found below the header row.');
+  const si = cols.indexOf('Status'), sn = cols.indexOf('Season');
+  const count = k => out.reduce((m, r) => (m[r[k]] = (m[r[k]] || 0) + 1, m), {});
+  return { sheet: name, columns: cols, rows: out, absent, status: count(si), season: count(sn), fileName: file.name, size: file.size };
+}
+
+async function refreshMeta() {
+  try { metaCache = await api('meta'); } catch (e) { metaCache = { err: e.message }; }
+  if (location.hash.replace('#', '') === 'upload') renderUpload();
+}
+
+function renderUpload() {
+  const p = up.parsed, m = metaCache;
+  const cur = state.meta || (m && m.meta);
+  $('#view').innerHTML = `
+    <h1>Upload</h1><p class="sub">Upload the latest order-management Excel file. The data replaces the previous upload and both pages update immediately.</p>
+    <div class="grid2">
+      <div>
+        <div class="drop" id="drop" tabindex="0"><b>Drop the Excel file here, or click to choose</b><span class="muted">.xlsx · reads the “Main” sheet · parsed in your browser</span>
+          <input type="file" id="file" accept=".xlsx,.xlsm,.xls" hidden></div>
+        ${up.msg ? `<div class="note ${up.msg.t}">${up.msg.h}</div>` : ''}
+        ${p ? `<div class="card pad" style="margin-top:12px">
+          <b>${esc(p.fileName)}</b> <span class="muted">· ${(p.size / 1048576).toFixed(2)} MB · sheet “${esc(p.sheet)}”</span>
+          <dl class="kv" style="margin:12px 0">
+            <dt>Order lines</dt><dd>${fmtInt(p.rows.length)}</dd>
+            <dt>Status</dt><dd>${Object.entries(p.status).map(([k, v]) => `${esc(k)} ${fmtInt(v)}`).join(' · ')}</dd>
+            <dt>Seasons</dt><dd>${Object.entries(p.season).sort((a, b) => seasonKey(a[0]) - seasonKey(b[0])).map(([k, v]) => `${esc(k)} ${fmtInt(v)}`).join(' · ')}</dd>
+            <dt>Columns read</dt><dd>${p.columns.length} of ${KEEP.length}</dd></dl>
+          ${p.absent.length ? `<div class="note warn"><b>${p.absent.length} optional column(s) not found</b> – the related checks will be skipped or blank: ${esc(p.absent.slice(0, 12).join(', '))}${p.absent.length > 12 ? '…' : ''}</div>` : ''}
+          <button class="btn primary" id="send" ${up.busy ? 'disabled' : ''}>${up.busy ? '<span class="spin"></span>Uploading…' : 'Upload and replace current data'}</button>
+          <div class="progress" ${up.busy ? '' : 'hidden'}><i id="bar"></i></div></div>` : ''}
+      </div>
+      <div>
+        <div class="card pad"><b>Current data</b>
+          ${cur ? `<dl class="kv" style="margin-top:10px"><dt>File</dt><dd>${esc(cur.fileName)}</dd><dt>Uploaded</dt><dd>${new Date(cur.uploadedAt).toLocaleString()}</dd><dt>Order lines</dt><dd>${fmtInt(cur.rowCount)}</dd></dl>`
+          : `<p class="muted" style="margin:8px 0 0">${m && m.err ? '<span style="color:var(--bad)">' + esc(m.err) + '</span>' : m ? 'Nothing uploaded yet.' : '<span class="spin"></span>Checking…'}</p>`}
+        </div>
+        ${m && m.history && m.history.length ? `<div class="card pad" style="margin-top:14px"><b>Upload history</b><ul class="hist" style="margin-top:8px">${m.history.map(h => `<li><span>${esc(h.fileName)}</span><span class="muted">${new Date(h.uploadedAt).toLocaleString()} · ${fmtInt(h.rowCount)} rows</span></li>`).join('')}</ul></div>` : ''}
+      </div>
+    </div>`;
+  const drop = $('#drop'), fi = $('#file');
+  drop.onclick = () => fi.click();
+  drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') fi.click(); };
+  fi.onchange = () => fi.files[0] && handleFile(fi.files[0]);
+  ['dragover', 'dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => e.dataTransfer.files[0] && handleFile(e.dataTransfer.files[0]));
+  const send = $('#send'); if (send) send.onclick = sendUpload;
+}
+
+async function handleFile(file) {
+  up.parsed = null; up.msg = { t: 'info', h: '<span class="spin"></span>Reading ' + esc(file.name) + '…' }; renderUpload();
+  try { up.parsed = await parseWorkbook(file); up.msg = null; }
+  catch (e) { up.msg = { t: 'bad', h: esc(e.message) }; }
+  renderUpload();
+}
+
+async function sendUpload() {
+  const p = up.parsed; up.busy = true; up.msg = null; renderUpload();
+  const bar = $('#bar'); let pct = 5; bar.style.width = pct + '%';
+  const tick = setInterval(() => { pct = Math.min(90, pct + 4); const b = $('#bar'); if (b) b.style.width = pct + '%'; }, 400);
+  try {
+    const r = await api('upload', { meta: { fileName: p.fileName, sheet: p.sheet }, columns: p.columns, rows: p.rows });
+    up.msg = { t: 'ok', h: `Uploaded <b>${fmtInt(p.rows.length)}</b> order lines. <a href="#audit">Open the audit →</a>` };
+    up.parsed = null; state.rows = null;
+    await refreshMeta(); await loadData(true);
+  } catch (e) { up.msg = { t: 'bad', h: 'Upload failed: ' + esc(e.message) }; }
+  clearInterval(tick); up.busy = false;
+  if (location.hash === '#upload') renderUpload();
+}
+
+/* ============================================================
+   Router
+   ============================================================ */
+function routeName() { const h = location.hash.replace('#', ''); return ['audit', 'materials', 'upload'].includes(h) ? h : 'audit'; }
+
+function render() {
+  const r = routeName();
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === r));
+  const m = state.meta;
+  $('#asof').innerHTML = m ? `Data: <b>${esc(m.fileName)}</b><br>uploaded ${new Date(m.uploadedAt).toLocaleString()}` : '';
+  if (r === 'upload') { renderUpload(); if (!metaCache) refreshMeta(); return; }
+  if (state.loading) { $('#view').innerHTML = '<div class="card empty"><b><span class="spin"></span>Loading data…</b>Fetching the latest upload.</div>'; return; }
+  if (state.loadErr) { $('#view').innerHTML = `<div class="card empty"><b>Could not load data</b>${esc(state.loadErr)}<p><button class="btn" id="retry">Retry</button></p></div>`; $('#retry').onclick = () => loadData(true); return; }
+  if (!state.rows) {
+    if (!state.fetched) { state.fetched = true; loadData(); return; }
+    $('#view').innerHTML = '<div class="card empty"><b>No data yet</b>Upload your order-management Excel file to get started.<p><a class="btn primary" style="text-decoration:none;display:inline-block" href="#upload">Go to Upload</a></p></div>'; return;
+  }
+  (r === 'audit' ? renderAudit : renderMaterials)();
+}
+window.addEventListener('hashchange', () => { window.scrollTo(0, 0); render(); });
+
+/* event delegation */
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.f) { audit[t.dataset.f] = t.dataset.f === 'tol' ? Math.max(0, +t.value || 0) : t.value; renderAudit(); }
+  if (t.dataset.m && t.dataset.m !== 'q') { mt[t.dataset.m] = t.value; mt.limit = 200; renderMaterials(); }
+});
+let qTimer;
+document.addEventListener('input', e => {
+  if (e.target.dataset.m === 'q') { const v = e.target.value; clearTimeout(qTimer); qTimer = setTimeout(() => { mt.q = v; mt.limit = 200; renderMaterials(); const i = $('[data-m=q]'); i.focus(); i.setSelectionRange(v.length, v.length); }, 250); }
+});
+document.addEventListener('toggle', e => {
+  const d = e.target; if (!d.matches || !d.matches('details.chk')) return;
+  if (d.open) audit.open.add(d.dataset.id); else audit.open.delete(d.dataset.id);
+  if (d.open && !d.querySelector('.body')) renderAuditKeep();
+}, true);
+function renderAuditKeep() { const y = window.scrollY; renderAudit(); window.scrollTo(0, y); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'), st = e.target.closest('[data-stage]'), tr = e.target.closest('tr[data-i]');
+  if (b) {
+    const a = b.dataset.act, id = b.dataset.id;
+    if (a === 'csv') { const c = audit._checks.find(x => x.id === id); download(id + '_findings.csv', exportCheck(c).join('\n')); }
+    if (a === 'csvall') { const all = []; audit._checks.filter(c => c.sh.length).forEach((c, i) => { const l = exportCheck(c); all.push(...(i ? l.slice(1) : l)); }); download('audit_findings.csv', all.join('\n')); }
+    if (a === 'full') { audit.full.add(id); renderAuditKeep(); }
+    if (a === 'more') { mt.limit += 300; renderMaterials(); }
+    if (a === 'clearstage') { mt.stage = null; mt.limit = 200; renderMaterials(); }
+    return;
+  }
+  if (st) { mt.stage = mt.stage === st.dataset.stage ? null : st.dataset.stage; mt.limit = 200; renderMaterials(); return; }
+  if (tr && routeName() === 'materials') showRow(+tr.dataset.i);
+});
+
+render();
+</script>
+</body>
+</html>
